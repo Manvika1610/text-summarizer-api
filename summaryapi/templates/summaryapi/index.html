@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Text Summarizer</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; background: #f4f6fb; color: #1f2937; }
+    .container { max-width: 900px; margin: 0 auto; background: #ffffff; border-radius: 10px; padding: 2rem; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1); }
+    h1 { margin-bottom: 0.5rem; }
+    textarea { width: 100%; min-height: 260px; padding: 1rem; border: 1px solid #d1d5db; border-radius: 8px; resize: vertical; }
+    button { margin-top: 1rem; padding: 0.85rem 1.5rem; border: none; border-radius: 8px; background: #2563eb; color: white; cursor: pointer; font-size: 1rem; }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+    .output { margin-top: 1.5rem; padding: 1rem; background: #eef2ff; border-radius: 8px; white-space: pre-wrap; }
+    .error { margin-top: 1rem; color: #b91c1c; }
+    .note { margin-top: 0.75rem; color: #4b5563; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Text Summarizer</h1>
+    <p>Paste a long text (200–1000 words) and get a concise 3–5 sentence summary.</p>
+
+    <textarea id="inputText" placeholder="Paste your text here..."></textarea>
+    <button id="summarizeButton">Generate summary</button>
+    <div class="note">Text must be between 200 and 1000 words.</div>
+    <div id="errorMessage" class="error" style="display:none"></div>
+    <div id="summaryOutput" class="output" style="display:none"></div>
+  </div>
+
+  <script>
+    const button = document.getElementById('summarizeButton');
+    const input = document.getElementById('inputText');
+    const output = document.getElementById('summaryOutput');
+    const errorMessage = document.getElementById('errorMessage');
+
+    button.addEventListener('click', async () => {
+      const text = input.value.trim();
+      output.style.display = 'none';
+      errorMessage.style.display = 'none';
+
+      if (!text) {
+        errorMessage.textContent = 'Please enter text to summarize.';
+        errorMessage.style.display = 'block';
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Generating...';
+
+      try {
+        const response = await fetch('/summarize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Summarization failed.');
+        }
+
+        output.textContent = data.summary;
+        output.style.display = 'block';
+      } catch (error) {
+        errorMessage.textContent = error.message;
+        errorMessage.style.display = 'block';
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Generate summary';
+      }
+    });
+  </script>
+</body>
+</html>
